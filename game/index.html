@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neon Harbor Karts — Midnight Regatta</title>
+<style>
+  html,body{margin:0;padding:0;background:#12082e;height:100%;overflow:hidden;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif}
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 120% at 50% 0%,#3b1663 0%,#12082e 70%)}
+  canvas{display:block;width:min(100vw,160vh);height:min(62.5vw,100vh);box-shadow:0 24px 80px rgba(0,0,0,.55);border-radius:6px;background:#1b0f3d}
+  .pad{position:fixed;bottom:18px;display:flex;gap:10px;z-index:5}
+  #padL{left:18px}#padR{right:18px}
+  .pad button{width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.65);background:rgba(20,10,50,.45);color:#fff;font-size:15px;font-weight:800;cursor:pointer;backdrop-filter:blur(3px)}
+  .pad button:active{background:rgba(255,170,40,.75)}
+  @media (hover:hover) and (pointer:fine){.pad{display:none}}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="game" width="1280" height="800" aria-label="Neon Harbor Karts racing game"></canvas></div>
+<div class="pad" id="padL"><button id="btnLeft" aria-label="Steer left">&#9664;</button><button id="btnRight" aria-label="Steer right">&#9654;</button></div>
+<div class="pad" id="padR"><button id="btnItem" aria-label="Use item">ITEM</button><button id="btnGas" aria-label="Accelerate">GAS</button></div>
+<script src="src/track.js"></script>
+<script src="src/karts.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
