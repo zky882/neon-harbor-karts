@@ -286,8 +286,8 @@ function spawnSmoke(r) {
 
 // ---------------------------------------------------------------- render
 const PALETTE = {
-  light: { road: '#5d567e', grass: '#17685c', rumble: '#f4f1de', lane: '#ffe9a8' },
-  dark:  { road: '#554e74', grass: '#156257', rumble: '#e63b2e', lane: null },
+  light: { road: '#5d567e', grass: '#166b74', rumble: '#f4f1de', lane: '#ffe9a8' },
+  dark:  { road: '#554e74', grass: '#14636e', rumble: '#e63b2e', lane: null },
   start: { road: '#55506e', grass: '#1d7a6f', rumble: '#ffffff', lane: '#ffffff' },
 };
 function poly(x1, y1, x2, y2, x3, y3, x4, y4, color) {
@@ -340,6 +340,17 @@ function drawSky() {
   const sea = ctx.createLinearGradient(0, H * 0.52, 0, H * 0.60);
   sea.addColorStop(0, '#f7a072'); sea.addColorStop(1, '#2a9d8f');
   ctx.fillStyle = sea; ctx.fillRect(0, H * 0.52, W, H * 0.09);
+  // regatta sailboats riding the harbour horizon
+  for (let i = 0; i < 4; i++) {
+    const bx = ((i * 347 - hillOffset * 700) % (W + 260) + W + 260) % (W + 260) - 130;
+    const by = H * 0.535, bs = 0.8 + (i % 3) * 0.28;
+    ctx.fillStyle = 'rgba(255,253,245,0.92)';
+    ctx.beginPath(); ctx.moveTo(bx, by - 74 * bs); ctx.lineTo(bx, by - 8 * bs); ctx.lineTo(bx + 34 * bs, by - 8 * bs); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = ['#ff5d8f', '#ffcf3f', '#4cc9f0', '#7bd747'][i];
+    ctx.beginPath(); ctx.moveTo(bx - 4 * bs, by - 62 * bs); ctx.lineTo(bx - 4 * bs, by - 8 * bs); ctx.lineTo(bx - 30 * bs, by - 8 * bs); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#38205e';
+    ctx.beginPath(); ctx.moveTo(bx - 36 * bs, by); ctx.lineTo(bx + 40 * bs, by); ctx.lineTo(bx + 28 * bs, by + 10 * bs); ctx.lineTo(bx - 26 * bs, by + 10 * bs); ctx.closePath(); ctx.fill();
+  }
 }
 
 function renderSegment(seg) {
@@ -347,6 +358,16 @@ function renderSegment(seg) {
   const c = seg.index < 3 ? PALETTE.start : PALETTE[seg.color];
   const r1 = p1.w / 7, r2 = p2.w / 7, l1 = p1.w / 34, l2 = p2.w / 34;
   ctx.fillStyle = c.grass; ctx.fillRect(0, p2.y, W, p1.y - p2.y);
+  // harbour water sparkle on both verges (deterministic per segment)
+  if (p1.y - p2.y > 3) {
+    ctx.fillStyle = 'rgba(190,242,255,0.16)';
+    for (let i = 0; i < 4; i++) {
+      const hx = ((seg.index * 2654435761 + i * 40503) >>> 8) % 1000 / 1000;
+      const sx = hx * W, sw = 14 + hx * 46;
+      if (sx > p1.x - p1.w - r1 - sw && sx < p1.x + p1.w + r1) continue;
+      ctx.fillRect(sx, (p1.y + p2.y) / 2, sw, Math.max(1, (p1.y - p2.y) * 0.16));
+    }
+  }
   // checkered start/finish strip
   poly(p1.x - p1.w - r1, p1.y, p1.x - p1.w, p1.y, p2.x - p2.w, p2.y, p2.x - p2.w - r2, p2.y, c.rumble);
   poly(p1.x + p1.w + r1, p1.y, p1.x + p1.w, p1.y, p2.x + p2.w, p2.y, p2.x + p2.w + r2, p2.y, c.rumble);
@@ -577,12 +598,12 @@ function renderWorld(now) {
       const sp = spriteScreen(seg, sl.offset);
       drawSlick(sp.x, sp.y, sp.scale * ROAD_W * W / 2 * 0.55);
     }
-    for (const sh of seg.shells) {
+    for (const sh of state === 'title' ? [] : seg.shells) {
       if (sh.taken) continue;
       const sp = spriteScreen(seg, sh.offset);
       drawShell(sp.x, sp.y, clamp(sp.scale * W * 340, 3, 52), now);
     }
-    for (const it of seg.items) {
+    for (const it of state === 'title' ? [] : seg.items) {
       if (it.taken) continue;
       const sp = spriteScreen(seg, it.offset);
       drawItemBox(sp.x, sp.y, clamp(sp.scale * W * 520, 4, 84), now + it.spin);
@@ -618,9 +639,9 @@ function renderWorld(now) {
   // the player's kart, big in the foreground
   const speedRatio = player.speed / MAX_SPEED;
   const bounce = Math.abs(Math.sin(now * 26)) * 3.2 * speedRatio;
-  const kartW = 300;
+  const kartW = state === 'title' ? 252 : 300;
   const kartX = W / 2 + player.steerVis * 26;
-  const kartY = H - 26 - bounce;
+  const kartY = (state === 'title' ? H - 86 : H - 26) - bounce;
   if (player.boostT > 0) {  // speed lines
     ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
     for (let i = 0; i < 14; i++) {
@@ -771,12 +792,14 @@ function drawTitle(now) {
   bigText('— MIDNIGHT REGATTA —', W / 2, 158, 40, '#7bf1f8');
   ctx.font = '700 25px "Trebuchet MS",sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
   ctx.fillText('8 karts · 3 laps · item boxes · drift boosts · first across the gantry wins', W / 2, 208);
-  const pulse = 0.75 + Math.sin(now * 4) * 0.25;
+  const pulse = 0.8 + Math.sin(now * 4) * 0.2;
   ctx.globalAlpha = pulse;
-  bigText('PRESS ENTER OR CLICK TO RACE', W / 2, H - 150, 40, '#fff');
+  panel(W / 2 - 320, 228, 640, 54, 'rgba(18,10,46,0.72)');
+  bigText('PRESS ENTER OR CLICK TO RACE', W / 2, 256, 36, '#ffe45e');
   ctx.globalAlpha = 1;
-  ctx.font = '700 22px "Trebuchet MS",sans-serif'; ctx.fillStyle = '#e6ecff';
-  ctx.fillText('↑ drive   ← → steer   SPACE item   SHIFT drift   P pause   M mute   ·   mouse steers too', W / 2, H - 104);
+  ctx.fillStyle = 'rgba(14,6,36,0.88)'; ctx.fillRect(0, H - 58, W, 58);
+  ctx.font = '700 23px "Trebuchet MS",sans-serif'; ctx.fillStyle = '#e6ecff'; ctx.textAlign = 'center';
+  ctx.fillText('↑ drive    ← → steer    SPACE item    SHIFT drift    P pause    M mute    ·    mouse steers too', W / 2, H - 28);
 }
 function drawCountdown() {
   const n = Math.ceil(countT - 0.6);
@@ -804,7 +827,8 @@ function drawFinish(now) {
     ctx.textAlign = 'left';
     ctx.fillText((i + 1) + '.  ' + r.name, W / 2 - 210, y);
     ctx.textAlign = 'right';
-    ctx.fillText(r.finished ? fmtTime(r.finished) : 'racing…', W / 2 + 210, y);
+    const gap = Math.max(0, (TOTAL_LAPS * trackLength - r.dist) / Math.max(r.speed, MAX_SPEED * 0.55));
+    ctx.fillText(r.finished ? fmtTime(r.finished) : '+' + gap.toFixed(1) + 's', W / 2 + 210, y);
     drawKart(ctx, W / 2 - 262, y + 12, 44, r.def, { number: RACERS.indexOf(r.def) + 1 });
   });
   if (finishT > 1.2) bigText('ENTER — RACE AGAIN', W / 2, H - 92, 34, '#7bf1f8');
@@ -816,13 +840,14 @@ function pose(name) {
   state = 'race';
   if (name === 'grid' || name === 'title') {
     state = 'title';
-    position = trackLength - SEG_LEN * 30;   // camera behind the grid, gantry ahead
-    for (const r of racers) if (!r.player) r.dist = (RACERS.indexOf(r.def)) * SEG_LEN * 5;
-    player.dist = 0;
-    // park the pack on the grid in view: shift everyone to the start straight
-    for (const r of racers) r.dist = trackLength - SEG_LEN * 24 + r.dist;
-    player.dist = trackLength - SEG_LEN * 24;
-    position = trackLength - SEG_LEN * 30;
+    // staggered two-column grid, gantry ahead, every kart readable
+    racers.forEach((r, i) => {
+      r.dist = trackLength - SEG_LEN * 16 + i * SEG_LEN * 3;
+      r.offset = i % 2 === 0 ? -0.58 : 0.58;
+      r.speed = 0;
+    });
+    player.offset = 0;   // camera centred behind the grid
+    position = trackLength - SEG_LEN * 23;
   } else if (name === 'cover') {
     // mid-race on lap 2, approaching the finish gantry with the pack + item row
     const base = trackLength + SEG_LEN * 13;
@@ -843,8 +868,8 @@ function pose(name) {
     player.dist = base; player.speed = MAX_SPEED * 1.18; player.boostT = 2.4;
     player.shieldT = 5; player.shells = 10; player.lapShown = 2; player.offset = 0.22;
     racers.slice(1).forEach((r, i) => {
-      r.dist = base + (11 + i * 8) * SEG_LEN;
-      r.offset = [0.3, -0.5, 0.65, -0.2, 0.05, -0.65, 0.5][i];
+      r.dist = base + (17 + i * 9) * SEG_LEN;
+      r.offset = [-0.48, 0.55, -0.15, 0.68, -0.68, 0.1, -0.35][i];
       r.speed = MAX_SPEED * 0.9;
     });
     racers[1].inkT = 2; racers[1].spinT = 1;
@@ -859,7 +884,9 @@ function pose(name) {
       r.offset = [-0.5, 0.45, -0.15, 0.65, -0.7, 0.2, -0.35][i];
       r.speed = MAX_SPEED * 0.88;
     });
-    raceTime = 112.4; bestLap = 36.8; player.shells = 13;
+    raceTime = 112.4; bestLap = 36.8; player.shells = 13; player.item = 'star';
+    player.speed = MAX_SPEED * 0.42;
+    racers.slice(1).forEach((r, i) => { r.finished = raceTime + [1.8, 3.4, 5.1, 6.9, 8.6, 10.8, 13.2][i]; });
     position = player.dist % trackLength;
     player.finished = raceTime;
     finishRace();
@@ -868,6 +895,7 @@ function pose(name) {
     state = 'finish';
   }
   updatePlaces();
+  if (name === 'grid' || name === 'title') racers.forEach((r, i) => { r.place = 8 - i; });
   if (name === 'cover') {
     playerPlace = 3; hudChasing = 'MARINA';
     const places = [2, 4, 5, 6, 7, 8, 1];
@@ -911,8 +939,15 @@ function frame(nowMs) {
     } else if (state === 'race') {
       stepRace(dt);
     } else if (state === 'finish') {
-      finishT += dt;
-      for (const r of racers) { r.dist += r.speed * dt; r.speed = Math.max(0, r.speed - MAX_SPEED * dt * 0.3); }
+      finishT += dt; raceTime += dt;
+      // rivals keep racing to the line so the standings fill in live
+      for (const r of racers) {
+        if (!r.player && !r.finished) updateAI(r, dt);
+        r.dist += r.speed * dt;
+        if (r.finished || r.player) r.speed = Math.max(0, r.speed - MAX_SPEED * dt * 0.3);
+        if (!r.finished && r.dist >= TOTAL_LAPS * trackLength) r.finished = raceTime;
+      }
+      updatePlaces();
       position = player.dist % trackLength;
       for (const c of confetti) {
         c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vr * dt;
@@ -920,9 +955,9 @@ function frame(nowMs) {
       }
     } else if (state === 'title') {
       // slow attract drift behind the grid
-      position = (trackLength - SEG_LEN * 29 + Math.sin(now * 0.24) * SEG_LEN * 0.5 + trackLength) % trackLength;
-      for (const r of racers) r.dist = trackLength - SEG_LEN * 24 + (r.player ? 0 : RACERS.indexOf(r.def) * SEG_LEN * 5);
-      player.offset = Math.sin(now * 0.4) * 0.12;
+      position = (trackLength - SEG_LEN * 23 + Math.sin(now * 0.24) * SEG_LEN * 0.5 + trackLength) % trackLength;
+      racers.forEach((r, i) => { r.dist = trackLength - SEG_LEN * 16 + i * SEG_LEN * 3; r.offset = i % 2 === 0 ? -0.58 : 0.58; });
+      player.offset = Math.sin(now * 0.4) * 0.04;
     }
     bannerT = Math.max(0, bannerT - dt);
     shake = Math.max(0, shake - dt * 1.8);

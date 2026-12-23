@@ -20,7 +20,7 @@ holding the racing line, and it is why the regatta karts look like nobody else's
   grid under the checkered FINISH gantry, with live places, name tags and a minimap.
 - **3 laps** of a 570-segment pseudo-3D circuit: marina straight, Lantern Bend, the lighthouse
   climb, Gullwing S-curves, the crate-yard sweeper and the harbour dip — hills, curves, fog,
-  lanterns, palms, buoys and a lighthouse, all drawn in code.
+  lanterns, palms, buoys, regatta sailboats on the harbour water and a lighthouse, all drawn in code.
 - **Item boxes** (glowing `?` crates, six rows a lap) grant a **Turbo Conch** boost, a **Bubble
   Shield**, an **Ink Squid** that blinds and spins the kart ahead, or a rare **Starfish**.
   Behind racers draw better items; AI racers grab and fire them too.
