@@ -732,6 +732,18 @@ function drawHUD(now) {
   const sorted = [...racers].sort((a,b)=>b.dist-a.dist);
   const rival = sorted[playerPlace - 2] || sorted[playerPlace];
   ctx.fillText(hudChasing ? 'CHASING ' + hudChasing : rival ? (playerPlace === 1 ? 'LEADING ' + rival.name : 'CHASING ' + rival.name) : '', W - 144, 98);
+  // live standings tower (left, under LAP) — full field at a glance
+  if (state === 'race' || state === 'pause') {
+    panel(18, 132, 158, 8 * 23 + 14, 'rgba(18,10,46,0.58)');
+    [...racers].sort((x, y) => x.place - y.place).forEach((r, i) => {
+      const y = 132 + 20 + i * 23;
+      ctx.fillStyle = r.def.body;
+      ctx.beginPath(); ctx.arc(38, y - 6, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.font = (r.player ? '900' : '700') + ' 16px "Trebuchet MS",sans-serif';
+      ctx.textAlign = 'left'; ctx.fillStyle = r.player ? '#ffe45e' : '#e6ecff';
+      ctx.fillText((i + 1) + ' ' + r.name, 52, y);
+    });
+  }
   // item slot (bottom-left above pad)
   panel(18, H - 196, 168, 168, player.item ? 'rgba(90,50,0,0.82)' : 'rgba(18,10,46,0.66)');
   if (player.item) {
@@ -897,16 +909,16 @@ function pose(name) {
   updatePlaces();
   if (name === 'grid' || name === 'title') racers.forEach((r, i) => { r.place = 8 - i; });
   if (name === 'cover') {
-    playerPlace = 3; hudChasing = 'MARINA';
+    playerPlace = 3; player.place = 3; hudChasing = 'MARINA';
     const places = [2, 4, 5, 6, 7, 8, 1];
     racers.slice(1).forEach((r, i) => { r.place = places[i]; });
   }
   if (name === 'item') {
-    playerPlace = 4; hudChasing = 'PIP';
+    playerPlace = 4; player.place = 4; hudChasing = 'PIP';
     const places = [5, 6, 3, 2, 7, 8, 1];
     racers.slice(1).forEach((r, i) => { r.place = places[i]; });
   }
-  if (name === 'victory') { playerPlace = 1; for (const c of confetti) c.y = Math.random() * H * 0.85; }
+  if (name === 'victory') { playerPlace = 1; player.place = 1; racers.slice(1).forEach((r,i)=>{r.place=i+2;}); for (const c of confetti) c.y = Math.random() * H * 0.85; }
 }
 function runTest() {
   resetRace();
